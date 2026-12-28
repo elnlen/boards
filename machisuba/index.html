@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>まちすば攻略板</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #efefef;
+      color: #222;
+      font-family: "MS PGothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    a { color: #0000cc; }
+    a:visited { color: #551a8b; }
+
+    /* ヘッダー */
+    .header {
+      border-bottom: 2px solid #333;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    /* トップバナー */
+    .top-banner {
+      margin-bottom: 10px;
+      background: #fff;
+      line-height: 0;
+    }
+    .top-banner img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* 大々的カウントダウン */
+    .countdown-box {
+      background: #ffffe0;
+      border: 2px dashed #cc6600;
+      padding: 12px 10px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .cd-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 2px;
+    }
+    .cd-main {
+      font-size: clamp(22px, 5vw, 36px);
+      font-weight: bold;
+      color: #c00;
+      letter-spacing: 1px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 2カラムレイアウト */
+    .layout {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+    }
+    .main-col {
+      flex: 1;
+      min-width: 0;
+    }
+    @media (max-width: 720px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; }
+    }
+
+    /* ボックス共通 */
+    .box {
+      background: #fff;
+      border: 1px solid #999;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .box-title {
+      font-weight: bold;
+      font-size: 13px;
+      margin: 0 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #ccc;
+    }
+
+    /* サイドバー内リスト */
+    .side-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .side-list li {
+      padding: 4px 0;
+      border-bottom: 1px dotted #ddd;
+    }
+    .side-list li:last-child { border-bottom: none; }
+    .cat-link {
+      cursor: pointer;
+      color: #0000cc;
+      text-decoration: underline;
+    }
+    .cat-link.active {
+      font-weight: bold;
+      color: #222;
+      text-decoration: none;
+      background: #e2e2e2;
+      padding: 1px 6px;
+      display: inline-block;
+    }
+
+    /* フォーム・ボタン */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    input[type="text"], textarea, select {
+      font: inherit;
+      padding: 5px 7px;
+      border: 1px solid #888;
+      background: #fff;
+      color: #222;
+    }
+    button {
+      font: inherit;
+      padding: 5px 12px;
+      border: 1px solid #666;
+      background: #e5e5e5;
+      color: #111;
+      cursor: pointer;
+    }
+    button:hover { background: #d5d5d5; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary {
+      font-weight: bold;
+      background: #dce7ff;
+      border-color: #4466aa;
+    }
+    button.primary:hover { background: #c8d8ff; }
+
+    /* スレ一覧 */
+    .thread-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .thread-item {
+      border-bottom: 1px dotted #aaa;
+      padding: 9px 4px;
+    }
+    .thread-item:last-child { border-bottom: none; }
+    .thread-item.wiki-item {
+      background: #f5f9ff;
+      padding: 9px 8px;
+    }
+    /* ピン留めスレッドをわかりやすく強調 */
+    .thread-item.pinned-item {
+      background: #fff8e6;
+      border: 1px solid #e0a800;
+      border-left: 5px solid #c00;
+      padding: 10px 8px;
+      margin-bottom: 6px;
+    }
+    .pin-badge {
+      display: inline-block;
+      background: #c00;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 1px 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .thread-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #0000cc;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .thread-title:hover { color: #c00; }
+    .thread-meta {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .cat-tag {
+      color: #006600;
+      font-weight: bold;
+      margin-right: 4px;
+    }
+    .cat-tag.wiki {
+      color: #0044aa;
+    }
+
+    /* レス表示 */
+    .thread-head-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #c00;
+      margin: 4px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #ccc;
+    }
+    .post {
+      padding: 10px 4px;
+      border-bottom: 1px dotted #bbb;
+    }
+    .post:last-child { border-bottom: none; }
+    .post.wiki-first {
+      background: #f9fbff;
+      border: 1px solid #b8c9e0;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .post.highlight { background: #ffffcc; }
+    .post-head {
+      font-size: 13px;
+      margin-bottom: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .post-no { font-weight: bold; }
+    .post-author { font-weight: bold; color: #008000; }
+    .post-date { color: #555; font-size: 12px; }
+    .post-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding-left: 16px;
+    }
+    /* Markdown表示用 */
+    .md-body {
+      padding-left: 4px;
+      word-break: break-word;
+    }
+    .md-body h1, .md-body h2, .md-body h3 {
+      margin: 10px 0 6px;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 2px;
+    }
+    .md-body h1 { font-size: 18px; }
+    .md-body h2 { font-size: 16px; }
+    .md-body h3 { font-size: 14px; border-bottom: none; }
+    .md-body p { margin: 6px 0; }
+    .md-body ul, .md-body ol { margin: 6px 0; padding-left: 22px; }
+    .md-body table {
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+    .md-body th, .md-body td {
+      border: 1px solid #999;
+      padding: 4px 8px;
+    }
+    .md-body th { background: #eee; }
+
+    .anchor {
+      color: #0000cc;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .form-row {
+      margin-bottom: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+    }
+    .status { font-size: 12px; color: #555; }
+    .error { color: #c00; font-weight: bold; }
+    .hidden { display: none !important; }
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-top: 20px;
+    }
+
+    .official { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 14px; }
+    .official a { display:inline-block; padding:6px 0; }
+    nav.box { padding:4px 10px; margin-bottom:8px; }
+    .top-banner { border:0; background:transparent; }
+    .top-banner img { max-width:640px; margin:0 auto; }
+    .countdown-box { padding:6px; margin-bottom:8px; }
+    .cd-title { font-size:12px; }
+    .cd-main { font-size:clamp(18px,4vw,26px); }
+    button, input[type="text"], select { min-height:40px; }
+    .side-list .cat-link { display:inline-block; padding:8px 10px; }
+    summary { cursor:pointer; padding:8px 0; }
+    .play { border:1px dashed #999; padding:8px; }
+    @media (max-width:720px) {
+      #catLinks { display:flex; flex-wrap:wrap; gap:4px; }
+      #catLinks li { border:0; }
+    }
+    #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#222; color:#fff; padding:10px 18px; border-radius:6px; white-space:nowrap; z-index:10; }
+    #toast:empty { padding:0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1 id="goHome">まちすば攻略板（仮）</h1>
+      <span style="font-size:12px;color:#555;">非公式・匿名掲示板＆情報まとめ</span>
+    </div>
+
+    <nav class="box" aria-label="公式リンク・事前登録">
+      <ul class="official">
+            <li><a href="https://konosuba-machisuba.com/" target="_blank" rel="noopener noreferrer">公式サイト</a></li>
+            <li><a href="https://x.com/machisuba" target="_blank" rel="noopener noreferrer">公式X (@machisuba)</a></li>
+            <li><a href="https://www.youtube.com/results?search_query=%E3%81%BE%E3%81%A1%E3%81%99%E3%81%B0+%E5%85%AC%E5%BC%8F" target="_blank" rel="noopener noreferrer">公式YouTube</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=jp.kadokawa.gb.machisuba" target="_blank" rel="noopener noreferrer">事前登録 (Google Play)</a></li>
+            <li><a href="https://apps.apple.com/jp/app/id6783591351" target="_blank" rel="noopener noreferrer">事前登録 (App Store)</a></li>
+          </ul>
+    </nav>
+
+    <!-- トップバナー -->
+    <div class="top-banner">
+      <img
+        src="https://pbs.twimg.com/profile_banners/2008151836075958272/1785063816/1500x500"
+        alt="まちすば バナー"
+        referrerpolicy="no-referrer"
+      />
+    </div>
+
+    <!-- 大々的カウントダウン -->
+    <div class="countdown-box">
+      <div class="cd-title">2027年2月18日 リリース予定まで</div>
+      <div class="cd-main" id="cdMain">計算中...</div>
+    </div>
+
+    <!-- 2カラム -->
+    <div class="layout">
+      <!-- サイドバー -->
+      <aside class="sidebar">
+
+        <div class="box">
+          <div class="box-title">■ カテゴリ</div>
+          <ul class="side-list" id="catLinks">
+            <li><span class="cat-link active" data-cat="">すべて</span></li>
+            <li><span class="cat-link" data-cat="リリース前情報">リリース前情報</span></li>
+            <li><span class="cat-link" data-cat="攻略・小ネタ">攻略・小ネタ</span></li>
+            <li><span class="cat-link" data-cat="質問">質問</span></li>
+            <li><span class="cat-link" data-cat="雑談">雑談</span></li>
+          </ul>
+        </div>
+
+        <div class="box" style="text-align:center;">
+          <button type="button" class="primary" id="toggleNewBtn" style="width:100%;">＋ 新規スレ立て</button>
+        </div>
+      </aside>
+
+      <!-- メインカラム -->
+      <div class="main-col">
+        <!-- 一覧画面 -->
+        <section id="listView">
+          <!-- 新規スレ作成フォーム -->
+          <div class="box hidden" id="newThreadCard">
+            <div class="box-title">■ 新規スレッド作成</div>
+            <form id="newThreadForm">
+              <div class="form-row">
+                <select id="ntCategory">
+                  <option value="リリース前情報">リリース前情報</option>
+                  <option value="攻略・小ネタ">攻略・小ネタ</option>
+                  <option value="質問">質問</option>
+                  <option value="雑談">雑談</option>
+                </select>
+                <input type="text" id="ntAuthor" placeholder="名前（省略可）" maxlength="30" />
+              </div>
+              <div class="form-row">
+                <input type="text" id="ntTitle" placeholder="スレッドタイトル（必須）" maxlength="80" style="width:100%;" required />
+              </div>
+              <div class="form-row">
+                <textarea id="ntBody" placeholder="本文" maxlength="10000" required></textarea>
+              </div>
+              <div class="form-row">
+                <button type="submit" class="primary" id="ntSubmit">スレッドを立てる</button>
+                <button type="button" id="ntCancel">閉じる</button>
+                <span class="status" id="ntStatus"></span>
+              </div>
+            </form>
+          </div>
+
+	  <div class="box" id="wikiBox" style="border:2px solid #4466aa;background:#f5f9ff;">
+            <div class="box-title">📖 みんなで作る攻略まとめ</div>
+            <div class="status">登録不要で、誰でも書き足し・修正できます</div>
+            <ul class="thread-list" id="wikiList"></ul>
+            <button type="button" id="newWikiBtn">＋ 新しいまとめを作る</button>
+          </div>
+
+          <div class="box">
+            <div class="controls" style="margin-bottom:8px;">
+              <input type="text" id="searchInput" placeholder="スレ検索..." style="flex:1;min-width:140px;" />
+              <button type="button" id="refreshBtn">更新</button>
+              <span class="status" id="threadStats"></span>
+            </div>
+
+            <div id="listLoading" class="status">読み込み中...</div>
+            <ul class="thread-list" id="threadList"></ul>
+          </div>
+        </section>
+
+        <section id="wikiPage" class="hidden">
+          <div class="controls" style="margin-bottom:10px;">
+            <button type="button" id="wikiBackBtn">← 一覧へ戻る</button>
+          </div>
+          <div class="box">
+            <div id="wikiRead">
+              <div class="thread-head-title" id="wikiHeading"></div>
+              <div class="status" id="wikiUpdated"></div>
+              <div class="md-body" id="wikiContent"></div>
+              <button type="button" class="primary" id="wikiEditBtn">✏️ このページを編集する</button>
+            </div>
+            <div id="wikiForm" class="hidden">
+              <div class="form-row"><input type="text" id="wikiTitle" placeholder="まとめのタイトル" maxlength="80" style="width:100%;"></div>
+              <textarea id="wikiText" style="min-height:260px;" maxlength="10000" placeholder="## 見出し&#10;- 箇条書き"></textarea>
+              <details style="margin-bottom:8px;">
+                <summary>書き方を試す（練習場・保存されません）</summary>
+                <textarea id="playText">## 見出し
+- 箇条書き
+**太字** と [リンク](https://example.com)
+
+| キャラ | メモ |
+|---|---|
+| 例 | 表も作れます |</textarea>
+                <div class="md-body play" id="playView"></div>
+              </details>
+              <div class="form-row">
+                <button type="button" class="primary" id="wikiSaveBtn">保存する</button>
+                <button type="button" id="wikiCancelBtn">キャンセル</button>
+                <span class="status" id="wikiMsg"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- スレッド詳細画面 -->
+        <section id="threadView" class="hidden">
+          <div class="controls" style="margin-bottom:10px;">
+            <button type="button" id="backBtn">← 一覧へ戻る</button>
+            <button type="button" id="reloadThreadBtn">リロード</button>
+          </div>
+
+          <div class="box">
+            <div id="threadHeader"></div>
+            <div id="postList"></div>
+          </div>
+
+          <div class="box">
+            <div class="box-title">■ 書き込む</div>
+            <form id="replyForm">
+              <div class="form-row">
+                <input type="text" id="rpAuthor" placeholder="名前（省略で名無しのまちすば民）" maxlength="30" />
+              </div>
+              <div class="form-row">
+                <textarea id="rpBody" placeholder="本文（>>1 みたいにアンカー使えます）" maxlength="2000" required></textarea>
+              </div>
+              <div class="form-row">
+                <button type="submit" class="primary" id="rpSubmit">書き込む</button>
+                <span class="status" id="rpStatus"></span>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div id="toast" role="status"></div>
+    <div class="footer">まちすば攻略板（非公式）</div>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXYSU-xp77BTYzpX_Bq2KrxKzREAVALvF7csoEuaWaKXIuosVFxGxqOB6jse4oZrMn/exec';
+    const WIKI_CATEGORY = 'まとめ(編集可)';
+
+    let allThreads = [];
+    let currentThreadId = null;
+    let selectedCategory = '';
+
+    // 2027年2月18日 0:00 JST までのカウントダウン
+    const RELEASE_TARGET = new Date('2027-02-18T00:00:00+09:00').getTime();
+    function updateCountdown() {
+      const diff = RELEASE_TARGET - Date.now();
+      const el = document.getElementById('cdMain');
+      if (diff <= 0) {
+        el.textContent = 'リリース済み！';
+        return;
+      }
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      const secs = totalSeconds % 60;
+      el.textContent = `あと ${days}日 ${String(hours).padStart(2, '0')}時間 ${String(mins).padStart(2, '0')}分 ${String(secs).padStart(2, '0')}秒`;
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function shortDate(text, relative) {
+      const m = String(text).match(/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/);
+      if (!m) return text;
+      const minutes = Math.floor((Date.now() - new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}+09:00`)) / 60000);
+      if (relative && minutes < 1) return 'たった今';
+      if (relative && minutes < 60) return `${minutes}分前`;
+      if (relative && minutes < 1440) return `${Math.floor(minutes / 60)}時間前`;
+      const year = Number(m[1]) === new Date().getFullYear() ? '' : `${m[1]}/`;
+      return `${year}${Number(m[2])}/${Number(m[3])} ${m[4]}`;
+    }
+
+    let toastTimer;
+    function toast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.textContent = ''; }, 2500);
+    }
+
+    function formatBody(text) {
+      let escaped = escapeHtml(text);
+      escaped = escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+      escaped = escaped.replace(/&gt;&gt;(\d+)/g, '<span class="anchor" data-no="$1">&gt;&gt;$1</span>');
+      return escaped;
+    }
+
+    function renderMarkdown(text) {
+      if (window.marked && window.DOMPurify) {
+        return DOMPurify.sanitize(marked.parse(String(text ?? ''), { breaks: true }),
+          { FORBID_TAGS: ['img', 'style', 'form', 'input', 'button'], FORBID_ATTR: ['style', 'id', 'class'] });
+      }
+      return formatBody(text);
+    }
+
+    // ===== 先読みキャッシュ =====
+    const cache = new Map();
+    let generation = 0;
+    const postsQuery = id => `action=posts&thread_id=${encodeURIComponent(id)}`;
+    const wikiQuery = id => `action=wiki_page&id=${encodeURIComponent(id)}`;
+    function invalidate() { generation++; cache.clear(); }
+
+    async function request(query) {
+      const data = await (await fetch(`${GAS_URL}?${query}&t=${Date.now()}`)).json();
+      if (!data.ok) throw new Error(data.error || '取得失敗');
+      return data;
+    }
+    function getData(query, force) {
+      if (!force && cache.has(query)) return cache.get(query);
+      const p = request(query);
+      cache.set(query, p);
+      p.catch(() => { if (cache.get(query) === p) cache.delete(query); });
+      return p;
+    }
+    // 裏で取り直し、届いてから差し替える（待たせない）
+    async function refresh(query) {
+      const gen = generation;
+      const data = await request(query);
+      if (gen === generation) cache.set(query, Promise.resolve(data));
+      return data;
+    }
+    // 一覧を更新し、新着があったページだけ読み直す
+    let prefetching = false;
+    async function prefetch() {
+      if (prefetching || document.hidden) return;
+      prefetching = true;
+      try {
+        const { threads } = await refresh('action=threads');
+        const { pages } = await refresh('action=wiki_list');
+        const targets = [
+          ...pages.slice(0, 10).map(w => [wikiQuery(w.id), w.updated_at, d => d.page.updated_at]),
+          ...threads.filter(t => t.category !== WIKI_CATEGORY).slice(0, 10)
+            .map(t => [postsQuery(t.id), t.updated_at, d => d.thread.updated_at])
+        ];
+        for (const [query, updated, read] of targets) {
+          const old = cache.has(query) ? await cache.get(query).catch(() => null) : null;
+          if (!old || read(old) !== updated) await refresh(query);
+        }
+      } catch (err) {
+        console.warn('先読み失敗', err);
+      } finally {
+        prefetching = false;
+      }
+    }
+    setInterval(prefetch, 60000);
+    document.addEventListener('visibilitychange', prefetch);
+    setTimeout(prefetch, 1500);
+
+    async function loadThreads() {
+      const loading = document.getElementById('listLoading');
+      const listEl = document.getElementById('threadList');
+      loading.classList.remove('hidden', 'error');
+      loading.textContent = '読み込み中...';
+      listEl.innerHTML = '';
+
+      try {
+        const data = await getData('action=threads');
+        if (!data.ok) throw new Error(data.error || '取得失敗');
+        allThreads = data.threads || [];
+        loading.classList.add('hidden');
+        renderThreads();
+      } catch (err) {
+        loading.textContent = '読み込みエラー: ' + err.message;
+        loading.classList.add('error');
+      }
+    }
+
+    function renderThreads() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const listEl = document.getElementById('threadList');
+
+	    document.getElementById('wikiBox').classList.toggle('hidden', Boolean(selectedCategory || q));
+      const threads = allThreads.filter(t => t.category !== WIKI_CATEGORY);
+      const filtered = threads.filter(t => {
+        if (selectedCategory && t.category !== selectedCategory) return false;
+        if (q && !t.title.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('threadStats').textContent = `全 ${threads.length} スレ`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<li style="padding:12px 4px;color:#666;">${q ? '見つかりませんでした。別の言葉で検索してみてください。' : 'まだスレがありません。「＋ 新規スレ立て」から最初の1つを立ててみよう！'}</li>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => {
+        const isWiki = t.category === WIKI_CATEGORY;
+        const isPinned = Boolean(t.is_pinned);
+        const classes = ['thread-item'];
+        if (isPinned) classes.push('pinned-item');
+        else if (isWiki) classes.push('wiki-item');
+
+        return `
+          <li class="${classes.join(' ')}">
+            <div>
+              ${isPinned ? '<span class="pin-badge">固定</span>' : ''}
+              <span class="thread-title" data-id="${escapeHtml(t.id)}">${escapeHtml(t.title)} (${t.res_count})</span>
+            </div>
+            <div class="thread-meta">
+              <span class="cat-tag ${isWiki ? 'wiki' : ''}">[${escapeHtml(t.category)}]</span>
+              <span>作成: ${escapeHtml(t.author)}</span>
+              <span>/ 最終更新: ${escapeHtml(shortDate(t.updated_at, true))}</span>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.thread-title').forEach(el => {
+        el.addEventListener('click', () => openThread(el.dataset.id));
+      });
+    }
+
+    async function openThread(threadId, updateUrl = true) {
+      const same = threadId === currentThreadId && !document.getElementById('threadView').classList.contains('hidden');
+      hideWiki();
+      currentThreadId = threadId;
+      document.getElementById('rpBody').value = drafts[threadId] || '';
+      document.getElementById('rpStatus').textContent = '';
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('wiki');
+        url.searchParams.set('thread', threadId);
+        history.pushState({ threadId }, '', url);
+      }
+
+      document.getElementById('listView').classList.add('hidden');
+      document.getElementById('threadView').classList.remove('hidden');
+      if (!same) window.scrollTo(0, 0);
+
+      const header = document.getElementById('threadHeader');
+      const postList = document.getElementById('postList');
+      if (!same) {
+        header.innerHTML = '';
+        postList.innerHTML = '<div class="status">読み込み中...</div>';
+      }
+
+      try {
+        const data = await getData(postsQuery(threadId));
+        if (!data.ok) throw new Error(data.error || '取得失敗');
+
+        if (threadId !== currentThreadId) return;
+        const t = data.thread;
+        const isWiki = t.category === WIKI_CATEGORY;
+        const isPinned = Boolean(t.is_pinned);
+        header.innerHTML = `
+          <div style="font-size:12px;color:${isWiki ? '#0044aa' : '#006600'};font-weight:bold;">
+            ${isPinned ? '<span class="pin-badge">固定</span>' : ''}
+            [${escapeHtml(t.category)}]
+          </div>
+          <div class="thread-head-title">${escapeHtml(t.title)} (${t.res_count})</div>
+        `;
+
+        postList.innerHTML = data.posts.map(p => {
+          return `
+            <div class="post" id="post-${p.post_no}">
+              <div class="post-head">
+                <span class="post-no">${p.post_no}</span>
+                <span class="post-author">${escapeHtml(p.author)}</span>
+                <span class="post-date">${escapeHtml(shortDate(p.created_at))}</span>
+              </div>
+              <div class="post-body">${formatBody(p.body)}</div>
+            </div>
+          `;
+        }).join('');
+
+        postList.querySelectorAll('.anchor').forEach(el => {
+          el.addEventListener('click', () => {
+            const target = document.getElementById(`post-${el.dataset.no}`);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              target.classList.add('highlight');
+              setTimeout(() => target.classList.remove('highlight'), 1200);
+            }
+          });
+        });
+      } catch (err) {
+        if (threadId !== currentThreadId) return;
+        postList.innerHTML = `<div class="status error">エラー: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function showList(updateUrl = true) {
+      hideWiki();
+      loadWikiList();
+      currentThreadId = null;
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('thread');
+        url.searchParams.delete('wiki');
+        history.pushState({}, '', url);
+      }
+      document.getElementById('threadView').classList.add('hidden');
+      document.getElementById('listView').classList.remove('hidden');
+      loadThreads();
+    }
+
+    document.getElementById('catLinks').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-link');
+      if (!btn) return;
+      document.querySelectorAll('#catLinks .cat-link').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      selectedCategory = btn.dataset.cat;
+      if (currentThreadId || wikiOpen()) showList();
+      else renderThreads();
+    });
+
+    document.getElementById('goHome').addEventListener('click', () => showList());
+    document.getElementById('backBtn').addEventListener('click', () => showList());
+    document.getElementById('refreshBtn').addEventListener('click', () => { invalidate(); loadThreads(); loadWikiList(); });
+    document.getElementById('reloadThreadBtn').addEventListener('click', () => {
+      invalidate();
+      if (currentThreadId) openThread(currentThreadId, false);
+    });
+    document.getElementById('searchInput').addEventListener('input', renderThreads);
+
+    document.getElementById('toggleNewBtn').addEventListener('click', () => {
+      if (currentThreadId || wikiOpen()) showList();
+      document.getElementById('newThreadCard').classList.remove('hidden');
+      document.getElementById('ntTitle').focus();
+    });
+    document.getElementById('ntCancel').addEventListener('click', () => {
+      document.getElementById('newThreadCard').classList.add('hidden');
+    });
+
+    document.getElementById('newThreadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('ntSubmit');
+      const status = document.getElementById('ntStatus');
+      btn.disabled = true;
+      status.classList.remove('error');
+      status.textContent = '送信中...';
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'create_thread',
+            category: document.getElementById('ntCategory').value,
+            author: document.getElementById('ntAuthor').value,
+            title: document.getElementById('ntTitle').value,
+            body: document.getElementById('ntBody').value
+          })
+        });
+        const data = await res.json();
+        invalidate();
+        if (!data.ok) throw new Error(data.error || '投稿失敗');
+
+        document.getElementById('newThreadForm').reset();
+        document.getElementById('newThreadCard').classList.add('hidden');
+        status.textContent = '';
+        await loadThreads();
+        openThread(data.thread_id);
+        toast('スレを立てました');
+      } catch (err) {
+        status.textContent = 'エラー: ' + err.message;
+        status.classList.add('error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('replyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentThreadId) return;
+      const tid = currentThreadId;
+      const btn = document.getElementById('rpSubmit');
+      const status = document.getElementById('rpStatus');
+      btn.disabled = true;
+      status.classList.remove('error');
+      status.textContent = '送信中...';
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'create_post',
+            thread_id: tid,
+            author: document.getElementById('rpAuthor').value,
+            body: document.getElementById('rpBody').value
+          })
+        });
+        const data = await res.json();
+        invalidate();
+        if (!data.ok) throw new Error(data.error || '投稿失敗');
+
+        delete drafts[tid];
+        status.textContent = '';
+        toast('書き込みました');
+        if (tid === currentThreadId) {
+          await openThread(tid, false);
+          const mine = document.getElementById(`post-${data.post_no}`);
+          if (mine) {
+            mine.scrollIntoView({ block: 'center' });
+            mine.classList.add('highlight');
+            setTimeout(() => mine.classList.remove('highlight'), 2000);
+          }
+        }
+      } catch (err) {
+        status.textContent = 'エラー: ' + err.message;
+        status.classList.add('error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    const drafts = {};
+    document.getElementById('rpBody').addEventListener('input', e => { drafts[currentThreadId] = e.target.value; });
+
+    // まとめの書きかけを守る
+    function wikiDirty() {
+      return wikiOpen() && !$('wikiForm').classList.contains('hidden') &&
+        ($('wikiText').value !== wikiPageData.body || $('wikiTitle').value !== wikiPageData.title);
+    }
+    window.addEventListener('beforeunload', e => { if (wikiDirty()) e.preventDefault(); });
+    document.addEventListener('click', e => {
+      if (e.target.closest('#goHome, #wikiBackBtn, #wikiCancelBtn, .cat-link, #toggleNewBtn') &&
+          wikiDirty() && !confirm('書きかけの内容を破棄しますか？')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    // 書き方の練習場
+    const playText = document.getElementById('playText');
+    const showPlay = () => { document.getElementById('playView').innerHTML = renderMarkdown(playText.value); };
+    playText.addEventListener('input', showPlay);
+    showPlay();
+
+    // ===== 攻略まとめ =====
+    let wikiPageData = null;
+    const $ = id => document.getElementById(id);
+    function wikiOpen() { return !$('wikiPage').classList.contains('hidden'); }
+    function hideWiki() { $('wikiPage').classList.add('hidden'); wikiPageData = null; }
+
+    async function loadWikiList() {
+      try {
+        const data = await getData('action=wiki_list');
+        if (!data.ok) throw new Error(data.error || '取得失敗');
+        $('wikiList').innerHTML = data.pages.map(p => `
+          <li class="thread-item">
+            <a class="thread-title" href="?wiki=${encodeURIComponent(p.id)}">${escapeHtml(p.title)}</a>
+            <div class="thread-meta">最終更新: ${escapeHtml(shortDate(p.updated_at, true))}</div>
+          </li>`).join('');
+      } catch (err) {
+        $('wikiList').innerHTML = `<li class="error">まとめを読み込めません: ${escapeHtml(err.message)}</li>`;
+      }
+    }
+
+    function editWiki() {
+      $('wikiTitle').value = wikiPageData.title;
+      $('wikiText').value = wikiPageData.body;
+      $('wikiMsg').textContent = '';
+      $('wikiRead').classList.add('hidden');
+      $('wikiForm').classList.remove('hidden');
+    }
+
+    async function openWiki(id, updateUrl = true) {
+      currentThreadId = null;
+      if (updateUrl) {
+        const url = new URL(location.href);
+        url.searchParams.delete('thread');
+        if (id) url.searchParams.set('wiki', id); else url.searchParams.delete('wiki');
+        history.pushState({}, '', url);
+      }
+      $('listView').classList.add('hidden');
+      $('threadView').classList.add('hidden');
+      $('wikiPage').classList.remove('hidden');
+      $('wikiForm').classList.add('hidden');
+      $('wikiRead').classList.remove('hidden');
+      $('wikiHeading').textContent = '読み込み中...';
+      $('wikiContent').innerHTML = $('wikiUpdated').textContent = '';
+      $('wikiEditBtn').classList.add('hidden');
+      const request = wikiPageData = { id, title: '', body: '', rev: 0 };
+      if (!id) return editWiki();
+      try {
+        const data = await getData(wikiQuery(id));
+        if (request !== wikiPageData) return;
+        if (!data.ok) throw new Error(data.error || '取得失敗');
+        wikiPageData = data.page;
+        $('wikiHeading').textContent = data.page.title;
+        $('wikiUpdated').textContent = '最終更新: ' + shortDate(data.page.updated_at, true);
+        $('wikiContent').innerHTML = renderMarkdown(data.page.body);
+        $('wikiEditBtn').classList.remove('hidden');
+      } catch (err) {
+        if (request === wikiPageData) $('wikiHeading').textContent = 'エラー: ' + err.message;
+      }
+    }
+
+    $('wikiList').addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      openWiki(new URL(a.href).searchParams.get('wiki'));
+    });
+    $('newWikiBtn').addEventListener('click', () => openWiki('', false));
+    $('wikiEditBtn').addEventListener('click', async () => {
+      const page = wikiPageData;
+      $('wikiEditBtn').disabled = true;
+      try {
+        const data = await getData(wikiQuery(page.id), true);
+        if (page !== wikiPageData) return;
+        wikiPageData = data.page;
+        editWiki();
+      } catch (err) {
+        alert('最新の内容を読み込めません: ' + err.message);
+      } finally {
+        $('wikiEditBtn').disabled = false;
+      }
+    });
+    $('wikiBackBtn').addEventListener('click', () => showList());
+    $('wikiCancelBtn').addEventListener('click', () => {
+      if (!wikiPageData.id) return showList();
+      $('wikiForm').classList.add('hidden');
+      $('wikiRead').classList.remove('hidden');
+    });
+    $('wikiSaveBtn').addEventListener('click', async () => {
+      const page = wikiPageData;
+      $('wikiSaveBtn').disabled = true;
+      $('wikiMsg').textContent = '保存中...';
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'wiki_save', id: page.id, base_rev: page.rev,
+            title: $('wikiTitle').value, body: $('wikiText').value })
+        });
+        const data = await res.json();
+        invalidate();
+        if (!data.ok) throw new Error(data.error || '保存失敗');
+        toast('保存しました');
+        if (page === wikiPageData) openWiki(data.id);
+      } catch (err) {
+        $('wikiMsg').textContent = 'エラー: ' + err.message;
+      } finally {
+        $('wikiSaveBtn').disabled = false;
+      }
+    });
+
+    // ブラウザの戻る・進むと初期表示
+    function route() {
+      const params = new URLSearchParams(location.search);
+      if (params.get('wiki')) openWiki(params.get('wiki'), false);
+      else if (params.get('thread')) openThread(params.get('thread'), false);
+      else showList(false);
+    }
+    window.addEventListener('popstate', route);
+    route();
+  </script>
+</body>
+</html>
