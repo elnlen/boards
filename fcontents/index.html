@@ -1148,6 +1148,37 @@
     .tab-count, .tab.active .tab-count { background: none; color: var(--muted); padding: 0; min-width: 0; font-weight: 500; }
     .empty { border: 0; padding: 56px 18px; }
     .card, .card:hover { box-shadow: none; }
+    /* カード: タイトル → 情報1行 → 控えめな報告 */
+    .card-title { order: -1; font-size: 18px; }
+    .card-main { gap: 8px; }
+    .card-badges { gap: 4px 18px; font-size: 13px; }
+    .card-badges .badge { border: 0; background: none; padding: 0; border-radius: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+    .card-badges .badge[class*="badge-genre"] { padding: 1px 8px; border-radius: 4px; font-size: 12px; }
+    .badge-genre-anime[class] { background: #eff6ff; color: #1d4ed8; }
+    .badge-genre-manga[class] { background: #ecfdf5; color: #047857; }
+    .badge-genre-drama[class] { background: #fdf2f8; color: #be185d; }
+    .badge-genre-movie[class] { background: #fffbeb; color: #b45309; }
+    .badge-platform::before, .badge-scope::before { color: var(--muted); font-weight: 400; margin-right: 4px; }
+    .badge-platform::before { content: "配信"; }
+    .badge-scope::before { content: "無料範囲"; }
+    .card-actions { border-top: 0; padding-top: 0; justify-content: flex-end; }
+    .btn-report, .btn-report:hover:not(:disabled) { background: none; border: 0; padding: 4px 6px; color: var(--muted); }
+    .btn-report:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
+    .deadline-box.is-unknown { background: none; border: 0; padding: 0; }
+    /* 余白を詰めて、背景とカードの区別をはっきりさせる */
+    body { background: #f1f4f8; font-size: 15px; }
+    .header-inner, .wrap { max-width: 720px; }
+    .list { gap: 8px; }
+    .card { padding: 12px 14px 8px; border-color: var(--border-strong); gap: 0; }
+    .card-main { gap: 4px; }
+    .card-actions { justify-content: flex-start; margin-left: -6px; }
+    .btn-report { min-height: 26px; }
+    .card-side { min-width: 88px; gap: 6px; }
+    .card-side .btn-open { min-height: 36px; padding: 7px 18px; background: var(--primary); border-color: var(--primary); color: #fff; }
+    .card-side .btn-open:hover { background: var(--primary-hover); }
+    .subtitle, .status-line, .deadline-main, .deadline-box.is-unknown .deadline-main { color: var(--text-sub); }
+    .deadline-box.is-today .deadline-main { color: #fff; }
+    .deadline-box.is-soon .deadline-main { color: var(--danger-text); }
   </style>
 </head>
 <body>
@@ -1649,7 +1680,7 @@
           badges.appendChild(makeEl('span', 'badge badge-scope', item.free_scope));
         }
         if (item.account === 'yes' || item.account === 'no') {
-          badges.appendChild(makeEl('span', 'badge badge-platform', item.account === 'yes' ? '登録必要' : '登録不要'));
+          badges.appendChild(makeEl('span', 'badge badge-account', item.account === 'yes' ? '登録必要' : '登録不要'));
         }
         main.appendChild(badges);
 
@@ -1729,7 +1760,7 @@
           const repEndedBtn = makeEl(
             'button',
             'btn-report',
-            `${endedDone ? '報告済・' : ''}終了した (${item.report_ended || 0})`
+            `${endedDone ? '報告済・' : ''}終了した${item.report_ended ? ` (${item.report_ended})` : ''}`
           );
           repEndedBtn.type = 'button';
           repEndedBtn.disabled = endedDone;
@@ -1740,7 +1771,7 @@
           const repIssueBtn = makeEl(
             'button',
             'btn-report',
-            `${issueDone ? '報告済・' : ''}問題あり (${item.report_issue || 0})`
+            `${issueDone ? '報告済・' : ''}問題あり${item.report_issue ? ` (${item.report_issue})` : ''}`
           );
           repIssueBtn.type = 'button';
           repIssueBtn.disabled = issueDone;
@@ -1750,7 +1781,7 @@
 
         actions.appendChild(left);
 
-        card.appendChild(actions);
+        main.appendChild(actions);
         frag.appendChild(card);
       }
       container.appendChild(frag);
